@@ -222,11 +222,14 @@ worker/index.ts           Cloudflare Worker: POST /api/contact/ only (see "Conta
   limits as the HTML, max 3 links), Cloudflare Turnstile (`siteverify` + hostname). Then it sends
   with the `send_email` binding `EMAIL` (Cloudflare Email Routing; free to verified destination
   addresses), from `contact@diegonavarrocr.com`, Reply-To = visitor.
-- Cloudflare secrets (dashboard → Worker → Variables and Secrets, never in the repo):
+- Cloudflare secrets (dashboard → portfolio → Settings → **Runtime variables and secrets**,
+  Production; NOT "Build variables", which the live Worker can't read; never in the repo):
   `CONTACT_TO` (comma-separated: first = main inbox, rest = CC) and `TURNSTILE_SECRET`. Both
   inboxes must be verified under Email Routing → Destination addresses.
 - Turnstile site key (public) is `SITE.contactForm.turnstileSiteKey`; `npm run dev` uses
-  Cloudflare's always-pass test key. Errors are logged in the Worker's logs (observability on).
+  Cloudflare's always-pass test key. Errors are logged in the Worker's logs (observability on);
+  a failed spam check also returns `reason` in the JSON (e.g. `missing-secret`,
+  `invalid-input-secret`), visible in the browser's Network tab. Live test passed Dec 3.
 - With JavaScript, the page's script sends via fetch (JSON answer) and shows the result inline;
   without it the Worker redirects to `#form-sent` / `#form-error` (CSS `:target`). Turnstile itself
   needs JavaScript, so a `<noscript>` note points to LinkedIn.

@@ -40,7 +40,7 @@ interface Env {
 }
 
 type ErrorCode = 'invalid' | 'links' | 'captcha' | 'server';
-/** Short reason shown after a failed spam check (Cloudflare's public error codes, no personal data). */
+/** Why a spam check failed (Cloudflare's error codes): logged, and in the JSON answer for debugging. */
 type Verdict = { ok: boolean; reason: string };
 
 const SENDER = { email: 'contact@diegonavarrocr.com', name: 'diegonavarrocr.com' };

@@ -282,7 +282,7 @@ const crumbs = [
       if (button?.disabled) return;
       if (button) button.disabled = true;
       show(strings.sending, '');
-      let result: { ok?: boolean; error?: string; reason?: string };
+      let result: { ok?: boolean; error?: string };
       try {
         const response = await fetch(form.action, {
           method: 'POST',
@@ -300,9 +300,7 @@ const crumbs = [
         // GA4 (only present if the visitor accepted analytics). Mark it as a key event in GA4.
         w.gtag?.('event', 'generate_lead', { form_name: 'contact', topic });
       } else {
-        const text = strings.errors[result.error ?? 'server'] ?? strings.errors.server;
-        // The spam check's reason code helps troubleshooting (e.g. "invalid-input-secret").
-        show(result.reason ? `${text} (${result.reason})` : text, 'error');
+        show(strings.errors[result.error ?? 'server'] ?? strings.errors.server, 'error');
       }
       w.turnstile?.reset(); // each spam-check token works only once
       if (button) button.disabled = false;
