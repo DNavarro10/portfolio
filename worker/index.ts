@@ -162,9 +162,12 @@ async function verifyTurnstile(
   ip: string | null,
   hostname: string,
 ): Promise<boolean> {
-  if (!token || !secret) return false;
+  if (!token || !secret) {
+    console.error('Turnstile: missing', !token ? 'token' : 'secret');
+    return false;
+  }
   const body = new FormData();
-  body.append('secret', secret);
+  body.append('secret', secret.trim()); // a stray space or line break from copy-paste breaks it
   body.append('response', token);
   if (ip) body.append('remoteip', ip);
   try {
@@ -172,11 +175,21 @@ async function verifyTurnstile(
       method: 'POST',
       body,
     });
-    const outcome = (await response.json()) as { success?: boolean; hostname?: string };
+    const outcome = (await response.json()) as {
+      success?: boolean;
+      hostname?: string;
+      'error-codes'?: string[];
+    };
     // On the live site, the token must have been issued for this hostname.
     const local = hostname === 'localhost' || hostname === '127.0.0.1';
-    return outcome.success === true && (local || outcome.hostname === hostname);
-  } catch {
+    const ok = outcome.success === true && (local || outcome.hostname === hostname);
+    if (!ok) {
+      // Cloudflare's reason codes (e.g. invalid-input-secret), visible in the Worker's logs.
+      console.error('Turnstile: rejected', outcome['error-codes'], outcome.hostname);
+    }
+    return ok;
+  } catch (error) {
+    console.error('Turnstile: siteverify request failed', error);
     return false;
   }
 }
