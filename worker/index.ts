@@ -40,6 +40,8 @@ interface Env {
 }
 
 type ErrorCode = 'invalid' | 'links' | 'captcha' | 'server';
+/** Short reason shown after a failed spam check (Cloudflare's public error codes, no personal data). */
+type Verdict = { ok: boolean; reason: string };
 
 const SENDER = { email: 'contact@diegonavarrocr.com', name: 'diegonavarrocr.com' };
 const CONTACT_PAGE = { en: '/contact/', es: '/es/contacto/' } as const;
@@ -86,9 +88,9 @@ async function handleContact(request: Request, env: Env, url: URL): Promise<Resp
   }
   const field = (name: string) => String(data.get(name) ?? '').trim();
   const lang = field('lang') === 'es' ? 'es' : 'en';
-  const done = (ok: boolean, error?: ErrorCode) =>
+  const done = (ok: boolean, error?: ErrorCode, reason?: string) =>
     wantsJson
-      ? reply(ok ? 200 : 400, ok ? { ok } : { ok, error })
+      ? reply(ok ? 200 : 400, ok ? { ok } : { ok, error, reason })
       : Response.redirect(`${url.origin}${CONTACT_PAGE[lang]}#form-${ok ? 'sent' : 'error'}`, 303);
 
   // Honeypot filled in: a bot. Pretend it worked so it doesn't try again.
@@ -119,7 +121,7 @@ async function handleContact(request: Request, env: Env, url: URL): Promise<Resp
     request.headers.get('CF-Connecting-IP'),
     url.hostname,
   );
-  if (!human) return done(false, 'captcha');
+  if (!human.ok) return done(false, 'captcha', human.reason);
 
   // Send: main inbox in "to", any other address as a copy.
   const recipients = (env.CONTACT_TO ?? '')
@@ -161,10 +163,11 @@ async function verifyTurnstile(
   secret: string,
   ip: string | null,
   hostname: string,
-): Promise<boolean> {
+): Promise<Verdict> {
   if (!token || !secret) {
-    console.error('Turnstile: missing', !token ? 'token' : 'secret');
-    return false;
+    const reason = !token ? 'missing-token' : 'missing-secret';
+    console.error('Turnstile:', reason);
+    return { ok: false, reason };
   }
   const body = new FormData();
   body.append('secret', secret.trim()); // a stray space or line break from copy-paste breaks it
@@ -183,14 +186,15 @@ async function verifyTurnstile(
     // On the live site, the token must have been issued for this hostname.
     const local = hostname === 'localhost' || hostname === '127.0.0.1';
     const ok = outcome.success === true && (local || outcome.hostname === hostname);
-    if (!ok) {
-      // Cloudflare's reason codes (e.g. invalid-input-secret), visible in the Worker's logs.
-      console.error('Turnstile: rejected', outcome['error-codes'], outcome.hostname);
-    }
-    return ok;
+    if (ok) return { ok, reason: '' };
+    // Cloudflare's reason codes (e.g. invalid-input-secret), also in the Worker's logs.
+    const reason =
+      outcome['error-codes']?.join(',') || `hostname-mismatch:${outcome.hostname ?? 'none'}`;
+    console.error('Turnstile: rejected', reason);
+    return { ok: false, reason };
   } catch (error) {
     console.error('Turnstile: siteverify request failed', error);
-    return false;
+    return { ok: false, reason: 'siteverify-unreachable' };
   }
 }
 
