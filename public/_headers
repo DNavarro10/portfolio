@@ -7,12 +7,13 @@
 #   - no plugins, no framing by other sites, forms only post to this site
 #   - Google Analytics 4 (loads only after cookie consent): googletagmanager.com for the
 #     script, google-analytics.com / analytics.google.com for sending data
-# When adding Cloudflare Web Analytics or Turnstile, extend it:
-#   script-src  + https://static.cloudflareinsights.com https://challenges.cloudflare.com
+#   - Cloudflare Turnstile (contact form spam check): challenges.cloudflare.com for its
+#     script and its small iframe (frame-src)
+# When adding Cloudflare Web Analytics, extend it:
+#   script-src  + https://static.cloudflareinsights.com
 #   connect-src + https://cloudflareinsights.com
-#   frame-src   https://challenges.cloudflare.com
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.googletagmanager.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

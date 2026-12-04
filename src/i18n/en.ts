@@ -56,7 +56,6 @@ export const en = {
       '6+ years leading SEO and GEO for competitive US and UK brands like RotoWire.com and Bookies.com, from technical audits and structured data to link building, digital outreach, and visibility in AI search.',
     openToWork: 'Open to new roles',
     actions: {
-      downloadCv: 'Download CV',
       viewExperience: 'View my experience',
       contact: 'Contact me',
     },
@@ -354,6 +353,18 @@ export const en = {
       soon: 'The form will be active soon. Until then, LinkedIn is the fastest way to reach me.',
       privacy:
         'Your details are only used to reply to you. They are never shared or added to a mailing list.',
+      // Hidden "honeypot" field: people never see it, spam bots fill it in.
+      honeypot: 'Leave this field empty',
+      noscript: 'The form needs JavaScript for its spam check. You can also reach me on LinkedIn.',
+      sending: 'Sending…',
+      sent: 'Thanks! Your message was sent. I usually reply within two business days.',
+      errors: {
+        invalid: 'Please check the fields: a valid email and a message of at least 10 characters.',
+        links: 'Your message has too many links. Please keep it to three or fewer.',
+        captcha: 'The spam check didn’t pass. Please wait a moment and try again.',
+        server:
+          'Something went wrong and the message wasn’t sent. Please try again or use LinkedIn.',
+      },
     },
     photo: {
       caption: 'Photo: Cerro Chirripó, the highest peak in Costa Rica (3,821 m).',
@@ -374,10 +385,6 @@ export const en = {
         { label: 'Languages', value: 'Spanish (native), English (C1)' },
         { label: 'Focus', value: 'Senior SEO, link building, technical SEO, GEO' },
       ],
-    },
-    cv: {
-      title: 'CV',
-      text: 'Prefer a document? Download my CV as a PDF.',
     },
     services: {
       eyebrow: 'For businesses',
@@ -1368,7 +1375,7 @@ export const en = {
         'If you use the light/dark switch in the header, that choice is also saved only in your browser and is never sent to me.',
       ],
       analytics: [
-        'Yes, Google Analytics 4, and only after you accept it. It shows me how the site is used: which pages are visited, roughly from which country, on what kind of device, and how visitors arrived (for example from Google, LinkedIn, or an AI assistant). It also counts a few actions, such as using a tool or switching language.',
+        'Yes, Google Analytics 4, and only after you accept it. It shows me how the site is used: which pages are visited, roughly from which country, on what kind of device, and how visitors arrived (for example from Google, LinkedIn, or an AI assistant). It also counts a few actions, such as using a tool, switching language, or sending the contact form (without its content).',
         'Google Analytics sets cookies named _ga to recognize returning visits. Advertising features are off: the data isn’t used for ads or personalization and isn’t combined with other Google services. Data is kept for 14 months and processed by Google under its own privacy policy.',
       ],
     },
@@ -1396,8 +1403,9 @@ export const en = {
       {
         title: 'What does the contact form collect?',
         paragraphs: [
-          'When the contact form is available and you use it, it sends your name, email address, company (optional), topic, and message to my inbox so I can reply. That information is used only to answer you: it is not added to a mailing list, sold, or shared.',
-          'Messages are kept only as long as needed to handle your request and as part of normal email records. To protect the form from spam, Cloudflare Turnstile may check that the request comes from a real browser.',
+          'When you use the contact form, it sends your name, email address, company (optional), topic, and message to my personal inbox so I can reply. That information is used only to answer you: it is not added to a mailing list, sold, or shared, and it isn’t stored on this website.',
+          'The message is delivered by Cloudflare’s email service and then kept only as long as needed to handle your request and as part of normal email records.',
+          'To protect the form from spam, it uses Cloudflare Turnstile, which checks that the request comes from a real browser by looking at technical signals (not your form answers). It doesn’t use cookies for advertising or tracking. Turnstile is handled under Cloudflare’s own privacy policy.',
         ],
       },
       {
@@ -1486,7 +1494,7 @@ export const en = {
     privacy: {
       title: 'Privacy Policy',
       description:
-        'How this site handles your data: no cookies or trackers, SEO tools that run in your browser, and contact form messages used only to reply.',
+        'How this site handles your data: analytics only with consent, SEO tools that run in your browser, and contact form messages used only to reply.',
     },
     contact: {
       title: 'Contact Diego Navarro, Senior SEO Specialist',

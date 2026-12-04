@@ -31,7 +31,6 @@ interface Props {
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 const h = t.home;
-const cvFile = OWNER.cv[lang];
 
 const caseStudies = (await getPublishedEntries('experience', lang))
   .sort((a, b) => a.data.order - b.data.order)
@@ -80,20 +79,9 @@ const profileRows = [
           </p>
         )}
         <div class="hero__actions">
-          {cvFile ? (
-            <>
-              <Button href={cvFile} size="lg" icon="download" download>
-                {h.actions.downloadCv}
-              </Button>
-              <Button href={routePath('experience', lang)} size="lg" variant="secondary">
-                {h.actions.viewExperience}
-              </Button>
-            </>
-          ) : (
-            <Button href={routePath('experience', lang)} size="lg" icon="arrow">
-              {h.actions.viewExperience}
-            </Button>
-          )}
+          <Button href={routePath('experience', lang)} size="lg" icon="arrow">
+            {h.actions.viewExperience}
+          </Button>
           <Button href={routePath('contact', lang)} size="lg" variant="secondary">
             {h.actions.contact}
           </Button>

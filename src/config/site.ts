@@ -19,11 +19,6 @@ export const OWNER = {
   /** Shows an "Open to new roles" badge on the home page when true. */
   openToWork: false,
   /**
-   * CV files in /public, per language (e.g. '/cv/diego-navarro-cv-en.pdf').
-   * Leave empty until the file exists: the "Download CV" button only shows when set.
-   */
-  cv: { en: '', es: '' },
-  /**
    * Plain copy of the profile photo (800×800 JPG in /public) for JSON-LD `image`, which needs a
    * stable URL. Pages show the optimized version from src/assets/diego-navarro.jpg instead.
    */
@@ -100,11 +95,17 @@ export const SITE = {
   sourceUrl: 'https://github.com/DNavarro10/portfolio',
   /**
    * Contact form. `enabled: false` shows the form as "coming soon" (fields disabled).
-   * It is switched on at the Cloudflare deploy step, when the server route that sends
-   * the email exists. The destination address is a private Cloudflare secret, never
-   * written in this repo.
+   * The form posts to worker/index.ts, which checks it and emails it. The destination
+   * addresses are a private Cloudflare secret (CONTACT_TO), never written in this repo.
+   * The Turnstile site key is public by design (it appears in the page); its secret key
+   * is the TURNSTILE_SECRET Cloudflare secret. In `npm run dev`, Cloudflare's test key
+   * (always passes) is used instead, so the widget works on localhost.
    */
-  contactForm: { enabled: false, action: '/api/contact/' },
+  contactForm: {
+    enabled: true,
+    action: '/api/contact/',
+    turnstileSiteKey: '0x4AAAAAAGfD9-qE4ah6VA54',
+  },
   /**
    * Google Analytics 4. Empty ID = analytics fully off (no banner, no Google code).
    * With an ID, a consent banner appears and GA4 loads ONLY after the visitor clicks

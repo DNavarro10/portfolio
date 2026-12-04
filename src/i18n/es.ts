@@ -58,7 +58,6 @@ export const es: UiStrings = {
       'Más de 6 años liderando el SEO y GEO de marcas competitivas en EE. UU. y Reino Unido, como RotoWire.com y Bookies.com: desde auditorías técnicas y datos estructurados hasta link building, outreach digital y visibilidad en buscadores con IA.',
     openToWork: 'Disponible para nuevos retos',
     actions: {
-      downloadCv: 'Descargar CV',
       viewExperience: 'Ver mi experiencia',
       contact: 'Contactarme',
     },
@@ -356,6 +355,17 @@ export const es: UiStrings = {
       soon: 'El formulario estará activo pronto. Mientras tanto, LinkedIn es la forma más rápida de contactarme.',
       privacy:
         'Tus datos solo se usan para responderte. Nunca se comparten ni se agregan a una lista de correo.',
+      honeypot: 'Deja este campo vacío',
+      noscript:
+        'El formulario necesita JavaScript para su filtro antispam. También puedes escribirme por LinkedIn.',
+      sending: 'Enviando…',
+      sent: '¡Gracias! Tu mensaje fue enviado. Normalmente respondo en un máximo de dos días hábiles.',
+      errors: {
+        invalid: 'Revisa los campos: un correo válido y un mensaje de al menos 10 caracteres.',
+        links: 'Tu mensaje tiene demasiados enlaces. Incluye tres como máximo.',
+        captcha: 'No se superó el filtro antispam. Espera un momento e inténtalo de nuevo.',
+        server: 'Algo falló y el mensaje no se envió. Inténtalo de nuevo o escríbeme por LinkedIn.',
+      },
     },
     photo: {
       caption: 'Foto: cerro Chirripó, el punto más alto de Costa Rica (3821 m).',
@@ -376,10 +386,6 @@ export const es: UiStrings = {
         { label: 'Idiomas', value: 'Español (nativo), inglés (C1)' },
         { label: 'Enfoque', value: 'SEO senior, link building, SEO técnico, GEO' },
       ],
-    },
-    cv: {
-      title: 'CV',
-      text: '¿Prefieres un documento? Descarga mi CV en PDF.',
     },
     services: {
       eyebrow: 'Para empresas',
@@ -1381,7 +1387,7 @@ export const es: UiStrings = {
         'Si usas el botón de modo claro u oscuro del encabezado, esa elección también se guarda solo en tu navegador y nunca se me envía.',
       ],
       analytics: [
-        'Sí, Google Analytics 4, y solo después de que lo aceptes. Me muestra cómo se usa el sitio: qué páginas se visitan, desde qué país aproximadamente, con qué tipo de dispositivo y cómo llegaron los visitantes (por ejemplo, desde Google, LinkedIn o un asistente de IA). También cuenta algunas acciones, como usar una herramienta o cambiar de idioma.',
+        'Sí, Google Analytics 4, y solo después de que lo aceptes. Me muestra cómo se usa el sitio: qué páginas se visitan, desde qué país aproximadamente, con qué tipo de dispositivo y cómo llegaron los visitantes (por ejemplo, desde Google, LinkedIn o un asistente de IA). También cuenta algunas acciones, como usar una herramienta, cambiar de idioma o enviar el formulario de contacto (sin su contenido).',
         'Google Analytics guarda cookies llamadas _ga para reconocer visitas repetidas. Las funciones de publicidad están desactivadas: los datos no se usan para anuncios ni personalización y no se combinan con otros servicios de Google. Los datos se conservan 14 meses y Google los procesa según su propia política de privacidad.',
       ],
     },
@@ -1409,8 +1415,9 @@ export const es: UiStrings = {
       {
         title: '¿Qué datos recoge el formulario de contacto?',
         paragraphs: [
-          'Cuando el formulario de contacto esté disponible y lo uses, enviará a mi correo tu nombre, tu correo electrónico, tu empresa (opcional), el tema y tu mensaje para que pueda responderte. Esa información solo se usa para contestarte: no se agrega a listas de correo, no se vende ni se comparte.',
-          'Los mensajes se conservan solo el tiempo necesario para atender tu consulta y como parte del historial normal del correo. Para proteger el formulario del spam, Cloudflare Turnstile puede verificar que la solicitud venga de un navegador real.',
+          'Cuando usas el formulario de contacto, se envían a mi correo personal tu nombre, tu correo electrónico, tu empresa (opcional), el tema y tu mensaje para que pueda responderte. Esa información solo se usa para contestarte: no se agrega a listas de correo, no se vende ni se comparte, y no se guarda en este sitio web.',
+          'El mensaje se entrega mediante el servicio de correo de Cloudflare y luego se conserva solo el tiempo necesario para atender tu consulta y como parte del historial normal del correo.',
+          'Para proteger el formulario del spam, se usa Cloudflare Turnstile, que verifica que la solicitud venga de un navegador real a partir de señales técnicas (no de tus respuestas). No usa cookies de publicidad ni de rastreo. Turnstile se rige por la política de privacidad de Cloudflare.',
         ],
       },
       {
@@ -1499,7 +1506,7 @@ export const es: UiStrings = {
     privacy: {
       title: 'Política de privacidad',
       description:
-        'Cómo trata este sitio tus datos: sin cookies ni rastreadores, herramientas SEO que funcionan en tu navegador y mensajes usados solo para responderte.',
+        'Cómo trata este sitio tus datos: analítica solo con tu consentimiento, herramientas SEO que funcionan en tu navegador y mensajes usados solo para responderte.',
     },
     contact: {
       title: 'Contactar a Diego Navarro, especialista SEO senior',

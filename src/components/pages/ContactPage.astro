@@ -1,15 +1,18 @@
 ---
 /**
  * Contact page, shared by /contact/ and /es/contacto/.
- * Order: contact form (main action) → other ways (LinkedIn, CV) → working details →
+ * Order: contact form (main action) → other ways (LinkedIn) → working details →
  * services teaser (end-to-end SEO areas, until the /services/ page exists).
- * The form is plain HTML (no JavaScript). While SITE.contactForm.enabled is false its
- * fields are disabled and a "coming soon" note shows; it is switched on at the Cloudflare
- * deploy step, when the server route that emails the message exists.
+ * The form posts to worker/index.ts (Cloudflare Worker), which runs the spam checks and
+ * emails the message; the recipients are a Cloudflare secret, never in this page.
+ * Spam protection here: Cloudflare Turnstile widget + a hidden honeypot field ("website").
+ * A small script sends the form without leaving the page and shows the result; if the
+ * script doesn't run, the form still posts normally and the Worker redirects back here to
+ * #form-sent or #form-error (shown with CSS :target, no JavaScript needed).
+ * While SITE.contactForm.enabled is false, the fields are disabled with a "coming soon" note.
  * Background: a Cerro Chirripó photo behind the whole page, washed with the page color
  * (--color-photo-wash) so text stays readable (WCAG AA); panels and the form stay solid.
  * The photo is decorative (alt=""), with a short visible caption under the panels.
- * The CV button appears automatically once OWNER.cv has a file for this language.
  * JSON-LD: ContactPage (main entity: Person, whose sameAs lists the profiles).
  */
 import { Image } from 'astro:assets';
@@ -34,8 +37,14 @@ const t = useTranslations(lang);
 const c = t.contact;
 const path = routePath('contact', lang);
 const linkedin = OWNER.profiles.find((profile) => profile.label === 'LinkedIn');
-const cvFile = OWNER.cv[lang];
 const form = SITE.contactForm;
+// Cloudflare's public test key (always passes) in `npm run dev`, the real one in the build.
+const turnstileKey = import.meta.env.DEV ? '1x00000000000000000000AA' : form.turnstileSiteKey;
+const formStrings = JSON.stringify({
+  sending: c.form.sending,
+  sent: c.form.sent,
+  errors: c.form.errors,
+});
 
 const crumbs = [
   { name: t.nav.home, path: routePath('home', lang) },
@@ -85,11 +94,26 @@ const crumbs = [
           {c.form.soon}
         </p>
       )}
+      {form.enabled && (
+        <>
+          <p id="form-sent" class="form-alert form-alert--ok" tabindex="-1">
+            {c.form.sent}
+          </p>
+          <p id="form-error" class="form-alert form-alert--error" tabindex="-1">
+            {c.form.errors.server}
+          </p>
+          <noscript>
+            <p class="form-alert form-alert--show">{c.form.noscript}</p>
+          </noscript>
+        </>
+      )}
       <form
         class="form"
         method="post"
         action={form.enabled ? form.action : undefined}
         aria-describedby={form.enabled ? undefined : 'form-soon'}
+        data-contact-form={form.enabled ? '' : undefined}
+        data-strings={form.enabled ? formStrings : undefined}
       >
         <fieldset disabled={!form.enabled}>
           <legend class="visually-hidden">{c.form.title}</legend>
@@ -149,7 +173,23 @@ const crumbs = [
               maxlength="5000"
             ></textarea>
           </div>
+          <!-- Honeypot: hidden from people (and screen readers); bots fill it in. -->
+          <div class="form__trap" aria-hidden="true">
+            <label for="cf-website">{c.form.honeypot}</label>
+            <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+          {form.enabled && (
+            <div
+              class="cf-turnstile"
+              data-sitekey={turnstileKey}
+              data-action="contact"
+              data-language={lang}
+              data-theme="auto"
+              data-size="flexible"
+            />
+          )}
           <Button type="submit">{c.form.submit}</Button>
+          <p class="form__status" role="status" aria-live="polite" data-form-status></p>
           <p class="form__privacy text-muted">
             {c.form.privacy} <a href={routePath('privacy', lang)}>{c.form.privacyLink}</a>
           </p>
@@ -169,11 +209,6 @@ const crumbs = [
               rest={{ rel: 'me noopener' }}
             >
               {c.linkedin.button}
-            </Button>
-          )}
-          {cvFile && (
-            <Button href={cvFile} variant="secondary" icon="download" download>
-              {t.home.actions.downloadCv}
             </Button>
           )}
         </div>
@@ -210,7 +245,68 @@ const crumbs = [
       ))}
     </ul>
   </Section>
+  {form.enabled && (
+    <script
+      is:inline
+      src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+      async
+      defer
+    ></script>
+  )}
 </BaseLayout>
+
+<script>
+  // Sends the form in the background and shows the result under the button, so the
+  // visitor keeps what they typed if something fails. Loaded only on the contact page.
+  type Strings = { sending: string; sent: string; errors: Record<string, string> };
+  type Win = Window & {
+    turnstile?: { reset: () => void };
+    gtag?: (...args: unknown[]) => void;
+  };
+
+  const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
+  const status = form?.querySelector<HTMLElement>('[data-form-status]');
+
+  if (form && status) {
+    const strings = JSON.parse(form.dataset.strings ?? '{}') as Strings;
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const w = window as Win;
+
+    const show = (text: string, kind: 'ok' | 'error' | '') => {
+      status.textContent = text;
+      status.dataset.kind = kind;
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (button?.disabled) return;
+      if (button) button.disabled = true;
+      show(strings.sending, '');
+      let result: { ok?: boolean; error?: string };
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { Accept: 'application/json' },
+        });
+        result = await response.json();
+      } catch {
+        result = { ok: false, error: 'server' };
+      }
+      if (result.ok) {
+        const topic = new FormData(form).get('topic');
+        form.reset();
+        show(strings.sent, 'ok');
+        // GA4 (only present if the visitor accepted analytics). Mark it as a key event in GA4.
+        w.gtag?.('event', 'generate_lead', { form_name: 'contact', topic });
+      } else {
+        show(strings.errors[result.error ?? 'server'] ?? strings.errors.server, 'error');
+      }
+      w.turnstile?.reset(); // each spam-check token works only once
+      if (button) button.disabled = false;
+    });
+  }
+</script>
 
 <style>
   /* ---------- Photo background ---------- */
@@ -332,6 +428,44 @@ const crumbs = [
   }
   .form :global(.btn) {
     justify-self: start;
+  }
+  /* Honeypot: moved off-screen (not display:none, which some bots skip). */
+  .form__trap {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .form__status:empty {
+    display: none;
+  }
+  .form__status,
+  .form-alert {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-left-width: 3px;
+    border-radius: var(--radius);
+    font-size: var(--fs-sm);
+    color: var(--color-text);
+  }
+  .form__status[data-kind='ok'],
+  .form-alert--ok {
+    border-left-color: var(--color-success);
+  }
+  .form__status[data-kind='error'],
+  .form-alert--error {
+    border-left-color: var(--color-danger);
+  }
+  /* No-JavaScript fallback: the Worker redirects to #form-sent or #form-error. */
+  .form-alert {
+    display: none;
+    margin-bottom: var(--space-5);
+  }
+  .form-alert:target,
+  .form-alert--show {
+    display: block;
   }
   .form__privacy {
     margin: 0;

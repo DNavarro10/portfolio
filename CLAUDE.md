@@ -6,7 +6,7 @@ Project guide for Claude (and humans). Read this before making changes.
 
 Personal portfolio of **Luis Diego Navarro Morales**, Senior SEO Specialist (6+ years, engineering background).
 Goals: showcase experience with case studies, host a blog, ship free SEO tools, let recruiters contact
-me and download my CV, and later offer SEO services to clients. The site itself is an SEO showcase,
+me through a contact form, and later offer SEO services to clients. The site itself is an SEO showcase,
 so technical SEO, performance, and accessibility are held to a high bar.
 
 The owner is new to modern web development: explain changes in simple terms and keep code readable.
@@ -17,9 +17,10 @@ The owner is new to modern web development: explain changes in simple terms and 
 - **Fully static build** (`dist/`), no adapter for now. Hosting: **Cloudflare Workers with static
   assets** at **https://diegonavarrocr.com** (apex; `www` redirects to it). `wrangler.jsonc` serves
   `dist/` with `not_found_handling: "404-page"`; Cloudflare's Git integration (Workers Builds) runs
-  `npm run build` + `npx wrangler deploy` on every push to main. The `@astrojs/cloudflare` adapter is
-  added only when the contact form needs a server route (it was removed on Oct 9 because the Workers
-  dev runtime crashed on the owner's Windows machine; `npm run dev` stays plain Node).
+  `npm run build` + `npx wrangler deploy` on every push to main. Server code is one small Worker,
+  `worker/index.ts` (`main` in wrangler.jsonc), that runs **only for `/api/*`**
+  (`assets.run_worker_first`); everything else is served from `dist/`. No Astro adapter (removed on
+  Oct 9: the Workers dev runtime crashed on the owner's Windows machine; `npm run dev` stays plain Node).
 - **ESLint** (flat config) + **Prettier** (with the Astro plugin).
 - No UI framework yet. **Ask before adding any dependency** and explain why it's needed.
 
@@ -79,8 +80,9 @@ src/
   pages/styleguide.astro  Private style guide (noindex, not in sitemap or menu)
 public/                   Static files served as-is (favicon, apple-touch-icon, og-default.png
                           share image 1200×630, _redirects for 301s, _headers for security
-                          headers and caching; CV PDF later)
+                          headers and caching)
 integrations/             Small build steps (nested-404.mjs)
+worker/index.ts           Cloudflare Worker: POST /api/contact/ only (see "Contact form" below)
 ```
 
 ## URL rules
@@ -207,11 +209,28 @@ integrations/             Small build steps (nested-404.mjs)
   (Accept/Decline equally prominent, "Cookie settings" in the footer reopens it); GA4 loads only
   after Accept and only on the live host (Consent Mode v2 basic, ads signals denied). Privacy texts
   switch automatically (`privacy.withAnalytics`). CSP already allows googletagmanager.com and
-  google-analytics.com. Custom events: `tool_use`, `language_switch` (outbound clicks and file
-  downloads come from GA4 Enhanced measurement).
+  google-analytics.com, and Turnstile (challenges.cloudflare.com, script + frame). Custom events:
+  `tool_use`, `language_switch`, `generate_lead` (outbound clicks come from Enhanced measurement).
 
-- Never put the owner's email address or phone number in code or content. Contact happens via a
-  form (to be built); public profiles go in `OWNER.profiles`.
+- Never put the owner's email address or phone number in code or content. Contact happens via the
+  form; public profiles go in `OWNER.profiles`. No CV download (owner's choice, Dec 3).
+
+## Contact form
+
+- Form in `ContactPage.astro` posts to `/api/contact/` → `worker/index.ts`. Checks, in order:
+  same Origin, size limit, honeypot (`website` field, bots get a fake success), validation (same
+  limits as the HTML, max 3 links), Cloudflare Turnstile (`siteverify` + hostname). Then it sends
+  with the `send_email` binding `EMAIL` (Cloudflare Email Routing; free to verified destination
+  addresses), from `contact@diegonavarrocr.com`, Reply-To = visitor.
+- Cloudflare secrets (dashboard → Worker → Variables and Secrets, never in the repo):
+  `CONTACT_TO` (comma-separated: first = main inbox, rest = CC) and `TURNSTILE_SECRET`. Both
+  inboxes must be verified under Email Routing → Destination addresses.
+- Turnstile site key (public) is `SITE.contactForm.turnstileSiteKey`; `npm run dev` uses
+  Cloudflare's always-pass test key. Errors are logged in the Worker's logs (observability on).
+- With JavaScript, the page's script sends via fetch (JSON answer) and shows the result inline;
+  without it the Worker redirects to `#form-sent` / `#form-error` (CSS `:target`). Turnstile itself
+  needs JavaScript, so a `<noscript>` note points to LinkedIn.
+- GA4 event `generate_lead` (form_name: contact) when sent; mark it as a key event in GA4.
 - Secrets go in `.env` / `.dev.vars` (git-ignored). Document variable names in `.env.example`.
 
 ## Workflow
@@ -228,9 +247,8 @@ integrations/             Small build steps (nested-404.mjs)
 2. ✅ Design system (Wada No. 6 colors since Oct 14, Fraunces + IBM Plex, components, style guide)
 3. ✅ Home page (hiring-team focus; CTA for services moves to Contact later)
 4. ✅ About + Experience (4 case studies, EN + ES), published
-5. 🟡 Contact page published: form first (plain HTML, shown disabled as "coming soon" until
-   `SITE.contactForm.enabled`), LinkedIn + CV as secondary, availability, services teaser.
-   Pending: CV PDF (set `OWNER.cv`, the button appears automatically)
+5. ✅ Contact page + working contact form (Dec 3: Worker + Turnstile + Email Routing), LinkedIn as
+   secondary, availability, services teaser. CV download dropped (owner's choice)
 6. Blog launch posts
 7. Deploy to Cloudflare (wrangler: `assets.not_found_handling: "404-page"` so the nearest
    404.html is served with a 404 status), buy domain, update `SITE_URL`, verify in Search Console, wire the contact

@@ -10,9 +10,10 @@
  * - The choice is saved in this browser (localStorage "analytics-consent").
  *   The footer's "Cookie settings" button reopens the banner to change it; declining
  *   after accepting turns tracking off and deletes the Google Analytics cookies.
- * - Custom events: tool_use (first interaction with a tool, once per page) and
- *   language_switch. Outbound clicks (LinkedIn) and file downloads (CV) come from
- *   GA4's Enhanced measurement, so they need no code here.
+ * - Custom events: tool_use (first interaction with a tool, once per page),
+ *   language_switch, and generate_lead (contact form sent: fired by the contact page's
+ *   script, or here when the no-JavaScript fallback lands on #form-sent). Outbound clicks
+ *   (LinkedIn) come from GA4's Enhanced measurement, so they need no code here.
  * - The script is a separate file (Content-Security-Policy: no inline scripts).
  */
 import { SITE } from '@/config/site';
@@ -123,6 +124,9 @@ const { ga4Id, host } = SITE.analytics;
       };
       toolRoot.addEventListener('input', once);
       toolRoot.addEventListener('click', onClick);
+    }
+    if (location.hash === '#form-sent') {
+      w.gtag?.('event', 'generate_lead', { form_name: 'contact' });
     }
     document.addEventListener('click', (event) => {
       const link = (event.target as Element).closest('a.lang-switch');
